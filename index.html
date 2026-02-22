@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Chat - Layanan Pelanggan</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-container {
+            width: 90%;
+            max-width: 500px;
+            height: 80vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .chat-header h2 {
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f5f5f5;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.customer {
+            align-items: flex-end;
+        }
+
+        .message.admin {
+            align-items: flex-start;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .customer .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .admin .message-content {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .message-info {
+            font-size: 12px;
+            margin-top: 5px;
+            color: #666;
+        }
+
+        .customer .message-info {
+            text-align: right;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+            font-size: 14px;
+            transition: border 0.3s;
+        }
+
+        .input-area input:focus {
+            border-color: #667eea;
+        }
+
+        .input-area button {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+
+        .input-area button:hover {
+            transform: scale(1.05);
+        }
+
+        .input-area button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .welcome-screen h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .welcome-screen p {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .welcome-screen input {
+            width: 80%;
+            padding: 12px;
+            border: 2px solid #667eea;
+            border-radius: 25px;
+            margin-bottom: 15px;
+            outline: none;
+            font-size: 16px;
+        }
+
+        .welcome-screen button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+
+        .welcome-screen button:hover {
+            transform: scale(1.05);
+        }
+
+        .error-message {
+            color: #f44336;
+            font-size: 14px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .device-id {
+            font-size: 10px;
+            color: #999;
+            margin-top: 5px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h2>Layanan Pelanggan</h2>
+            <p>Chat dengan admin kami</p>
+        </div>
+        
+        <!-- Welcome Screen - Wajib isi nama -->
+        <div id="welcomeScreen" class="messages">
+            <div class="welcome-screen">
+                <h3>Selamat Datang!</h3>
+                <p>Silakan masukkan nama Anda untuk memulai chat dengan admin</p>
+                <input type="text" id="customerName" placeholder="Nama lengkap Anda" autocomplete="off">
+                <button onclick="startChat()">Mulai Chat</button>
+                <div id="nameError" class="error-message">Nama harus diisi!</div>
+            </div>
+        </div>
+
+        <!-- Chat Screen - Hanya muncul setelah isi nama -->
+        <div id="chatScreen" style="display: none; height: 100%; flex-direction: column;">
+            <div id="messages" class="messages"></div>
+            
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="Ketik pesan..." onkeypress="handleKeyPress(event)">
+                <button id="sendButton" onclick="sendMessage()">Kirim</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <script>
+        // Konfigurasi Firebase - GANTI DENGAN KONFIGURASI ANDA
+        const firebaseConfig = {
+            apiKey: "AIzaSyBT0ZBi7JMHkkJOyn_ZbTRvXfU69wNevFo",
+  authDomain: "projectstore-b05f4.firebaseapp.com",
+  databaseURL: "https://projectstore-b05f4-default-rtdb.firebaseio.com",
+  projectId: "projectstore-b05f4",
+  storageBucket: "projectstore-b05f4.firebasestorage.app",
+  messagingSenderId: "936399297794",
+  appId: "1:936399297794:web:53fa1b34acdb5b14b6761b",
+  measurementId: "G-VT4SVN3SEH"
+};
+
+        // Inisialisasi Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Variabel global
+        let customerName = '';
+        let deviceId = '';
+        let chatId = '';
+
+        // Generate device ID unik
+        function generateDeviceId() {
+            return 'device_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+        }
+
+        // Mulai chat - wajib isi nama
+        function startChat() {
+            const nameInput = document.getElementById('customerName');
+            const errorDiv = document.getElementById('nameError');
+            
+            // Validasi nama harus diisi
+            if (!nameInput.value.trim()) {
+                errorDiv.style.display = 'block';
+                nameInput.style.borderColor = '#f44336';
+                return;
+            }
+
+            // Sembunyikan error jika ada
+            errorDiv.style.display = 'none';
+            nameInput.style.borderColor = '#667eea';
+
+            customerName = nameInput.value.trim();
+            
+            // Generate atau ambil device ID dari localStorage
+            deviceId = localStorage.getItem('chatDeviceId');
+            if (!deviceId) {
+                deviceId = generateDeviceId();
+                localStorage.setItem('chatDeviceId', deviceId);
+            }
+
+            // Buat ID chat berdasarkan device ID
+            chatId = deviceId;
+
+            // Simpan informasi customer ke database
+            database.ref('customers/' + deviceId).set({
+                name: customerName,
+                deviceId: deviceId,
+                lastSeen: new Date().toISOString(),
+                status: 'online',
+                joinedAt: new Date().toISOString()
+            }).then(() => {
+                // Sembunyikan welcome screen dan tampilkan chat screen
+                document.getElementById('welcomeScreen').style.display = 'none';
+                document.getElementById('chatScreen').style.display = 'flex';
+
+                // Load pesan
+                loadMessages();
+
+                // Set customer online
+                updateCustomerStatus('online');
+
+                // Kirim pesan selamat datang (opsional)
+                sendWelcomeMessage();
+            });
+        }
+
+        // Kirim pesan selamat datang otomatis
+        function sendWelcomeMessage() {
+            setTimeout(() => {
+                const messagesRef = database.ref('chats/' + chatId + '/messages');
+                messagesRef.push({
+                    text: 'Halo ' + customerName + '! Selamat datang di layanan pelanggan. Ada yang bisa kami bantu?',
+                    sender: 'system',
+                    timestamp: new Date().toISOString()
+                });
+            }, 1000);
+        }
+
+        // Update status customer
+        function updateCustomerStatus(status) {
+            if (!deviceId) return;
+            database.ref('customers/' + deviceId).update({
+                status: status,
+                lastSeen: new Date().toISOString()
+            });
+        }
+
+        // Load pesan dari database
+        function loadMessages() {
+            if (!chatId) return;
+
+            const messagesRef = database.ref('chats/' + chatId + '/messages');
+            messagesRef.off(); // Hapus listener lama
+            messagesRef.on('child_added', (snapshot) => {
+                const message = snapshot.val();
+                displayMessage(message);
+            });
+        }
+
+        // Tampilkan pesan di UI
+        function displayMessage(message) {
+            const messagesDiv = document.getElementById('messages');
+            const messageElement = document.createElement('div');
+            
+            // Tentukan kelas berdasarkan pengirim
+            if (message.sender === 'customer') {
+                messageElement.className = 'message customer';
+            } else if (message.sender === 'admin') {
+                messageElement.className = 'message admin';
+            } else {
+                messageElement.className = 'message admin'; // system message sebagai admin
+            }
+            
+            const senderName = message.sender === 'customer' ? 'Anda' : 
+                              (message.sender === 'admin' ? 'Admin' : 'Sistem');
+            
+            messageElement.innerHTML = `
+                <div class="message-content">${message.text}</div>
+                <div class="message-info">
+                    ${senderName} • ${new Date(message.timestamp).toLocaleTimeString()}
+                </div>
+            `;
+            
+            messagesDiv.appendChild(messageElement);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Kirim pesan
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+
+            if (!text || !chatId) return;
+
+            // Simpan pesan ke database
+            const messagesRef = database.ref('chats/' + chatId + '/messages');
+            messagesRef.push({
+                text: text,
+                sender: 'customer',
+                customerName: customerName,
+                timestamp: new Date().toISOString()
+            });
+
+            // Update last message di customer info
+            database.ref('customers/' + deviceId).update({
+                lastMessage: text,
+                lastMessageTime: new Date().toISOString()
+            });
+
+            input.value = '';
+        }
+
+        // Handle enter key
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Update status saat halaman ditutup
+        window.addEventListener('beforeunload', function() {
+            updateCustomerStatus('offline');
+        });
+
+        // Cek session yang sudah ada
+        window.addEventListener('load', function() {
+            const savedDeviceId = localStorage.getItem('chatDeviceId');
+            if (savedDeviceId) {
+                // Cek apakah customer sudah pernah register
+                database.ref('customers/' + savedDeviceId).once('value', (snapshot) => {
+                    if (snapshot.exists()) {
+                        const customerData = snapshot.val();
+                        // Auto login jika sudah pernah register
+                        customerName = customerData.name;
+                        deviceId = savedDeviceId;
+                        chatId = deviceId;
+                        
+                        // Tampilkan chat screen
+                        document.getElementById('welcomeScreen').style.display = 'none';
+                        document.getElementById('chatScreen').style.display = 'flex';
+                        
+                        // Load pesan
+                        loadMessages();
+                        
+                        // Update status
+                        updateCustomerStatus('online');
+                    }
+                });
+            }
+        });
+
+        // Validasi input nama realtime
+        document.getElementById('customerName')?.addEventListener('input', function(e) {
+            const errorDiv = document.getElementById('nameError');
+            if (e.target.value.trim()) {
+                errorDiv.style.display = 'none';
+                e.target.style.borderColor = '#667eea';
+            }
+        });
+    </script>
+</body>
+</html>
